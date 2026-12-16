@@ -103,7 +103,7 @@ class DemoAccountsView(APIView):
 
     def get(self, request):
         users = User.objects.filter(
-            role__in=[User.Role.PATIENT, User.Role.PHARMACIST]
+            role__in=[User.Role.PATIENT, User.Role.PHARMACIST, User.Role.ADMIN]
         ).order_by('role', 'full_name')
         data = [
             {
@@ -111,8 +111,8 @@ class DemoAccountsView(APIView):
                 'phone_number': user.phone_number,
                 'full_name': user.full_name,
                 'role': user.role,
-                'demo_password': 'password123',
+                'demo_password': 'admin123' if user.role == User.Role.ADMIN else 'password123',
             }
-            for user in users[:6]
+            for user in users[:8]
         ]
         return Response(data)

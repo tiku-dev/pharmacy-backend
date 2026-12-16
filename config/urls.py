@@ -16,6 +16,7 @@ urlpatterns = [
     path('api/medications/', include('medications.urls')),
     path('api/', include('requests_engine.urls')),
     path('api/whatsapp/', include('whatsapp.urls')),
+    path('api/admin/', include('admin_panel.urls')),
 ]
 
 # Serve uploaded prescription files locally during development

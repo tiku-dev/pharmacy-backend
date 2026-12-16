@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'medications',
     'requests_engine',
     'whatsapp',
+    'admin_panel',
 ]
 
 MIDDLEWARE = [
