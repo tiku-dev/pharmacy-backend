@@ -2,5 +2,5 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('search/', views.search_medications, name='medication-search'),
+    path('search/', views.MedicationSearchView.as_view(), name='medication-search'),
 ]
