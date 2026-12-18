@@ -31,6 +31,7 @@ class PharmacySerializer(serializers.ModelSerializer):
             'opening_hours',
             'phone_number',
             'whatsapp_number',
+            'email',
             'whatsapp_link',
             'status_code',
             'distance_km',

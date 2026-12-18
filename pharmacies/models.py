@@ -45,6 +45,7 @@ class Pharmacy(models.Model):
     # Contact numbers (stored in international format, e.g. +237677000001)
     phone_number = models.CharField(max_length=25)
     whatsapp_number = models.CharField(max_length=25)
+    email = models.EmailField(max_length=150, blank=True, default='')
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

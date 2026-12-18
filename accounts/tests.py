@@ -73,6 +73,7 @@ class AuthSimpleJWTTests(TestCase):
                 'latitude': 3.8841,
                 'longitude': 11.5401,
                 'whatsapp_number': '+237677998877',
+                'email': 'contact@pharmacie-espoir.cm',
             },
             format='json',
         )
@@ -80,6 +81,7 @@ class AuthSimpleJWTTests(TestCase):
         self.assertIn('access', res.data)
         self.assertEqual(res.data['user']['role'], 'PHARMACIST')
         self.assertEqual(res.data['pharmacy']['name'], 'Pharmacie de l’Espoir')
+        self.assertEqual(res.data['pharmacy']['email'], 'contact@pharmacie-espoir.cm')
         self.assertFalse(res.data['pharmacy']['is_verified'])
 
         # Newly registered pharmacy appears in /api/pharmacies/mine/ for its owner

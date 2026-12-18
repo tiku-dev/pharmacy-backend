@@ -28,7 +28,15 @@ class AdminPanelAPITests(TestCase):
             password='admin123',
             full_name='Admin ONPC',
         )
+        self.pharmacist = User.objects.create_user(
+            phone_number='+237677555001',
+            password='password123',
+            full_name='Dr. Claire Fotso',
+            role=User.Role.PHARMACIST,
+            language_pref=User.Language.FR,
+        )
         self.pending_pharmacy = Pharmacy.objects.create(
+            owner=self.pharmacist,
             name='Pharmacie Nouvelle',
             neighborhood='Melen',
             address_landmark='Face CHU',
@@ -40,6 +48,7 @@ class AdminPanelAPITests(TestCase):
             is_open=True,
             phone_number='+237677555001',
             whatsapp_number='+237677555001',
+            email='nouvelle@pharma.cm',
         )
 
     def _auth_as(self, user):
@@ -59,10 +68,20 @@ class AdminPanelAPITests(TestCase):
     def test_admin_can_verify_pharmacy_manage_meds_and_users(self):
         self._auth_as(self.admin)
 
-        # 1. Overview KPIs + pending queue
+        # 1. Overview KPIs + pending queue (includes owner_detail & email)
         overview = self.client.get('/api/admin/overview/')
         self.assertEqual(overview.status_code, 200)
         self.assertEqual(overview.data['kpis']['pharmacies_pending'], 1)
+        pending_item = overview.data['pending_pharmacies'][0]
+        self.assertEqual(pending_item['email'], 'nouvelle@pharma.cm')
+        self.assertEqual(pending_item['owner_detail']['full_name'], 'Dr. Claire Fotso')
+
+        # 1b. Admin detail endpoint returns full submitted info
+        detail_res = self.client.get(f'/api/admin/pharmacies/{self.pending_pharmacy.id}/')
+        self.assertEqual(detail_res.status_code, 200)
+        self.assertEqual(detail_res.data['owner_detail']['phone_number'], '+237677555001')
+        self.assertIn('created_at', detail_res.data)
+        self.assertEqual(detail_res.data['address_landmark'], 'Face CHU')
 
         # 2. Approve pending pharmacy ONPC license
         verify_res = self.client.patch(

@@ -55,6 +55,7 @@ class PharmacyRegisterSerializer(serializers.Serializer):
     latitude = serializers.FloatField(default=3.8648)
     longitude = serializers.FloatField(default=11.5194)
     whatsapp_number = serializers.CharField(max_length=25, required=False, allow_blank=True)
+    email = serializers.EmailField(max_length=150, required=False, allow_blank=True)
     opening_hours = serializers.CharField(max_length=120, default='07:30 - 20:30')
 
     def validate_phone_number(self, value):
@@ -92,6 +93,7 @@ class PharmacyRegisterSerializer(serializers.Serializer):
             longitude=validated_data.get('longitude', 11.5194),
             phone_number=user.phone_number,
             whatsapp_number=wa_number,
+            email=(validated_data.get('email') or '').strip().lower(),
             opening_hours=validated_data.get('opening_hours', '07:30 - 20:30').strip(),
             is_verified=False,
             is_open=True,

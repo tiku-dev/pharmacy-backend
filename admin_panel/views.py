@@ -18,12 +18,12 @@ from accounts.serializers import UserSerializer
 from medications.models import Medication
 from medications.serializers import MedicationSerializer
 from pharmacies.models import Pharmacy
-from pharmacies.serializers import PharmacySerializer
 from requests_engine.models import Reservation, StockRequest
 from requests_engine.serializers import ReservationSerializer, StockRequestSerializer
 from whatsapp.models import WhatsAppMessageLog
 from whatsapp.services import is_whatsapp_live_configured
 from .permissions import IsAdminRole
+from .serializers import AdminPharmacySerializer
 
 
 class AdminOverviewView(APIView):
@@ -32,7 +32,11 @@ class AdminOverviewView(APIView):
     permission_classes = [IsAdminRole]
 
     def get(self, request):
-        pending_pharmacies = Pharmacy.objects.filter(is_verified=False).order_by('-created_at')
+        pending_pharmacies = (
+            Pharmacy.objects.filter(is_verified=False)
+            .select_related('owner')
+            .order_by('-created_at')
+        )
 
         return Response({
             'kpis': {
@@ -51,7 +55,7 @@ class AdminOverviewView(APIView):
                 'whatsapp_logs_total': WhatsAppMessageLog.objects.count(),
             },
             'whatsapp_mode': 'LIVE' if is_whatsapp_live_configured() else 'SANDBOX',
-            'pending_pharmacies': PharmacySerializer(pending_pharmacies, many=True).data,
+            'pending_pharmacies': AdminPharmacySerializer(pending_pharmacies, many=True).data,
         })
 
 
@@ -62,32 +66,37 @@ class AdminPharmacyListCreateView(APIView):
 
     def get(self, request):
         q = (request.query_params.get('q') or '').strip()
-        qs = Pharmacy.objects.all().order_by('is_verified', '-is_on_garde', 'name')
+        qs = Pharmacy.objects.select_related('owner').all().order_by('is_verified', '-is_on_garde', 'name')
         if q:
             qs = qs.filter(
                 Q(name__icontains=q)
                 | Q(neighborhood__icontains=q)
                 | Q(city__icontains=q)
                 | Q(onpc_license_number__icontains=q)
+                | Q(email__icontains=q)
             )
-        return Response(PharmacySerializer(qs, many=True).data)
+        return Response(AdminPharmacySerializer(qs, many=True).data)
 
     def post(self, request):
-        serializer = PharmacySerializer(data=request.data)
+        serializer = AdminPharmacySerializer(data=request.data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         is_verified = bool(request.data.get('is_verified', True))
         pharmacy = serializer.save(is_verified=is_verified)
-        return Response(PharmacySerializer(pharmacy).data, status=status.HTTP_201_CREATED)
+        return Response(AdminPharmacySerializer(pharmacy).data, status=status.HTTP_201_CREATED)
 
 
 class AdminPharmacyDetailView(APIView):
-    """PATCH/DELETE /api/admin/pharmacies/<id>/ -> Verify ONPC, toggle Garde/Open, edit, or delete."""
+    """GET/PATCH/DELETE /api/admin/pharmacies/<id>/ -> Inspect, verify ONPC, toggle Garde/Open, edit, or delete."""
 
     permission_classes = [IsAdminRole]
 
+    def get(self, request, pharmacy_id):
+        pharmacy = get_object_or_404(Pharmacy.objects.select_related('owner'), id=pharmacy_id)
+        return Response(AdminPharmacySerializer(pharmacy).data)
+
     def patch(self, request, pharmacy_id):
-        pharmacy = get_object_or_404(Pharmacy, id=pharmacy_id)
+        pharmacy = get_object_or_404(Pharmacy.objects.select_related('owner'), id=pharmacy_id)
 
         editable_fields = [
             'name',
@@ -100,6 +109,7 @@ class AdminPharmacyDetailView(APIView):
             'opening_hours',
             'phone_number',
             'whatsapp_number',
+            'email',
         ]
         for field in editable_fields:
             if field in request.data:
@@ -120,7 +130,7 @@ class AdminPharmacyDetailView(APIView):
                 pharmacy.garde_valid_until = None
 
         pharmacy.save()
-        return Response(PharmacySerializer(pharmacy).data)
+        return Response(AdminPharmacySerializer(pharmacy).data)
 
     def delete(self, request, pharmacy_id):
         pharmacy = get_object_or_404(Pharmacy, id=pharmacy_id)
